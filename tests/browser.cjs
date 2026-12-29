@@ -1,0 +1,164 @@
+'use strict';
+const {browserTest}=require('../tools/browser.cjs');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const folder=path.resolve(__dirname,'../.studio/inkpass-qa');
+fs.mkdirSync(folder,{recursive:true});
+browserTest(process.argv[2]||path.resolve(__dirname,'../index.html'),async page=>{
+  const q=s=>page.locator(s),click=s=>q(s).click(),text=s=>q(s).innerText();
+  const shot=name=>page.screenshot({path:path.join(folder,name+'.png'),fullPage:true});
+  const resize=async(width,height=860)=>{
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow '+width);
+  };
+  const download=async()=>{
+    const event=page.waitForEvent('download');
+    await click('#export');const dl=await event;
+    assert.match(dl.suggestedFilename(),/-复核\.svg$/);
+    return fs.readFileSync(await dl.path(),'utf8');
+  };
+  const upload=async(svg,name='自绘.svg')=>{
+    await q('#file').setInputFiles({name,mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
+    await page.waitForFunction(()=>!document.getElementById('export').disabled||!document.getElementById('error').hidden);
+    assert.equal(await q('#error').isVisible(),false,await text('#error'));
+  };
+  const paste=async svg=>{await click('#paste');await q('#xml').fill(svg);await click('#read');};
+  const draw=(body,box='0 0 120 40')=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'" fill="none" stroke="#123">'+body+'</svg>';
+  const parse=svg=>page.evaluate(xml=>InkSVG.parse(xml),svg);
+  console.log(await text('#meta'),await text('#notice'),await text('#error'));
+  await shot('street');
+  assert.equal(await text('#count'),'30');
+  await click('#reduce');
+  await click('#toggle');
+  assert.match(await text('#progress'),/^29 /);
+  await click('#undo');
+  assert.match(await text('#progress'),/^30 /);
+  await click('#locate');
+  const scale=await text('#scale');
+  assert.notEqual(scale,'100%');
+  await shot('locate');
+  await click('[data-mode="after"]');
+  assert.equal(await text('#scale'),scale);
+  await click('#fit');
+  await click('[data-mode="heat"]');
+  await resize(390);
+  await shot('phone');
+  await resize(320);await resize(1440,920);
+  const street=await download();
+  await upload(street);
+  assert.equal(await text('#count'),'0');
+  assert.equal(await q('#reduce').isDisabled(),true);
+  assert.equal((await parse(street)).segments.length>700,true);
+  console.log('demo OK');
+const values=async()=>Promise.all(['#count','#total','#out','#saved'].map(text));
+  const coords=async svg=>(await parse(svg)).segments.map(s=>[s.a,s.b].flat().map(n=>n/1000));
+  const triple=draw('<path id="原线" d="M0 20 H100"/><path id="折回" d="M80 20 H20"/><path id="延长" d="M60 20 H120"/>');
+  await paste(triple);assert.deepEqual(await values(),['3','220','220','0']);
+  await click('#reduce');
+  assert.deepEqual(await values(),['3','220','120','100']);
+  await q('#order').selectOption('often');
+  await q('#list button').first().click();
+  assert.equal(await text('#points'),'(60 20) → (80 20)');
+  await click('#toggle');
+  assert.deepEqual(await values(),['3','220','160','60']);
+  const kept=await download();
+  assert.deepEqual(await coords(kept),[[0,20,100,20],[80,20,60,20],[60,20,80,20],[100,20,120,20]]);
+  await upload(kept);assert.deepEqual(await values(),['1','160','160','0']);
+  await click('#reduce');assert.deepEqual(await values(),['1','160','120','40']);
+  await upload(draw('<path d="M0 20H100 M0 20H50 M100 20H50"/>'));
+  assert.deepEqual(await values(),['2','200','200','0']);
+  await click('#reduce');await q('#list button').last().click();await click('#toggle');
+  assert.deepEqual(await coords(await download()),[[0,20,100,20],[100,20,50,20]]);
+  await upload(draw('<path d="M20 20 H0 M0 0 H20 V20 H0 Z"/>'));
+  const complete=await download();
+  assert.match(complete,/ Z"/);
+  await click('#reduce');const broken=await download();
+  assert.doesNotMatch(broken,/ Z"/);
+  assert.deepEqual(await values(),['1','100','80','20']);
+  assert.deepEqual(await coords(broken),[[20,20,0,20],[0,0,20,0],[20,0,20,20],[0,20,0,0]]);
+  await upload(draw('<path d="M15 5V15 M5 5H15V15V5L5 15"/>'));
+  await click('#reduce');const boundary=await parse(await download());
+  assert.equal(boundary.segments.length,3);
+  assert.notEqual(boundary.segments[1].run,boundary.segments[2].run);
+  await upload(draw('<polygon points="2 2, 5 2, 5 5, 2 5"/><polyline points="9 2, 12 2, 12 5, 9 5, 9 2"/>'));
+  const closed=(await parse(await download())).segments;
+  assert.ok(closed[3].close);assert.ok(!closed[7].close);
+  await upload(draw('<path d="M0 0 L12 16 L3 4 L15 20"/>'));
+  await click('#reduce');assert.deepEqual(await values(),['1','55','25','30']);
+  assert.deepEqual(await coords(await download()),[[0,0,12,16],[12,16,15,20]]);
+  console.log('triple, same multiplicity, closures, breaks and diagonal OK');
+  await upload(draw('<path d="M0 0H100 M0 .001H100 M50 -1V1 M100 0 H110"/><line x2="100" stroke="red"/><line x2="100" stroke-width="2"/><line x2="100" stroke-linecap="round"/><line x2="100" stroke-linejoin="bevel"/><g><line x2="100"/></g>','0 -2 120 4'));
+  assert.equal(await text('#count'),'0');
+  const layers=draw('<line x2="20"/><g id="门&amp;窗" i:label="云 &amp; 海" i:groupmode="layer"><path d="M0 0H20H0"/></g><g><path d="M0 0H20H0"/></g><line x2="20"/>')
+      .replace('<svg ','<svg width="20mm" height="10mm" xmlns:i="http://www.inkscape.org/namespaces/inkscape" preserveAspectRatio="xMidYMid" ');
+  await upload(layers);assert.equal(await text('#count'),'3');
+  await q('#layer').selectOption('1');
+  assert.equal(await q('#list button').count(),1);await click('#toggle');
+  const result=await parse(await download());
+  assert.deepEqual(result.groups,(await parse(layers)).groups);
+  assert.deepEqual(result.size,['20mm','10mm']);
+  assert.deepEqual(result.segments.map(s=>s.layer),[0,1,2,2,0]);
+  await click('#restore');
+  for(const bad of [
+      '<path d="M0 0 Q 1 2 3 4"/>','<path d="M0 0H1" transform="scale(2)"/>',
+      '<line x1="0" x2="0"/>','<line x2="1" style="stroke:black"/>','<line x2="200"/>',
+      '<g/>','<g><g><line x2="1"/></g></g>','<line x2="1" stroke="blacK"/>',
+      '<line x2="10" stroke="&#160;black"/>','<line x2="1.0001"/>','<path fill="red" d="M0 1H10"/>',
+      '<image href="https://invalid.example/no"/>','<script>throw Error(1)</script>',
+      '<line x2="1" onclick="throw Error(1)"/>'
+  ]){
+    await paste(draw(bad));
+    assert.ok(await q('#error').isVisible(),bad);
+    assert.ok(await q('#export').isDisabled());
+    assert.equal(await text('#name'),'自绘.svg');
+  }
+  await click('#error button');
+  assert.equal(await q('#export').isDisabled(),false);
+  assert.equal((await parse(await download())).segments.length,6);
+  console.log('style and layer isolation, XML escaping, 14 invalid files and recovery OK');
+  await click('#demo');
+  await click('#next');assert.match(await text('#page'),/^2 \//);
+  await click('#prev');assert.match(await text('#page'),/^1 \//);
+  const toScreen=async(x,y)=>page.evaluate(([x,y])=>{
+    const p=new DOMPoint(x*1000,y*1000).matrixTransform(document.querySelector('#art').getScreenCTM());
+    return [p.x,p.y];
+  },[x,y]);
+  await page.mouse.click(...await toScreen(240,160));
+  await page.mouse.move(...await toScreen(420,240));
+  await page.mouse.wheel(0,-110);
+  await page.waitForFunction(()=>document.querySelector('#scale').textContent!=='100%');
+  const box=()=>q('#art').getAttribute('viewBox'),previous=await box();
+  await page.mouse.down();await page.mouse.move(...await toScreen(445,270));await page.mouse.up();
+  assert.notEqual(previous,await box());
+  console.log('zoom and pan OK');
+  const long=draw('<path d="M0 0'+' H1 H0'.repeat(10000)+'"/>');
+  const start=Date.now();
+  await upload(long);
+  assert.deepEqual(await values(),['1','20,000','20,000','0']);
+  await click('#reduce');
+  assert.deepEqual(await coords(await download()),[[0,0,1,0]]);
+  console.log('20k repetitions reduced/reopened in',Date.now()-start,'ms');
+  await click('#demo');await click('#back');
+  assert.deepEqual(await values(),['1','20,000','1','19,999']);
+  await click('#undo');
+  assert.deepEqual(await values(),['1','20,000','20,000','0']);
+  await upload(draw('<g id="A"><path d="M0 5H100H0"/></g><g id="B"><path d="M0 5H100H0"/></g>','0 0 100 10'));
+  await q('#layer').selectOption('2');
+  await page.mouse.click(...await toScreen(50,5));
+  assert.equal(await q('#layer').inputValue(),'2');await click('#reduce');
+  assert.deepEqual((await parse(await download())).segments.map(s=>s.layer),[1,1,2]);
+  await click('#locate');
+  const frame=await q('#art').boundingBox();
+  assert.ok((await toScreen(0,5))[0]>frame.x+8);
+  assert.ok((await toScreen(100,5))[0]<frame.x+frame.width-8);
+  await upload(draw('<path d="M100 5H0 M0 5H30 M70 5H100"/>'));
+  await q('#order').selectOption('first');await q('#list button').first().click();
+  assert.equal(await text('#points'),'(70 5) → (100 5)');
+  const burst=draw('<path d="'+Array.from({length:6667},(_,y)=>'M1 '+y+'H2M0 '+y+'H3').join('')+'"/>','0 0 3 6667');
+  await upload(burst);await click('#reduce');
+  assert.match(await text('#warning'),/20,001/);
+  assert.ok(await q('#warning').isVisible());assert.ok(await q('#export').isDisabled());
+  await click('#undo');assert.ok(await q('#warning').isHidden());
+  assert.ok(await q('#export').isEnabled());
+  console.log('draft switch, overlapping layers, long segment focus, reverse sort, oversize warning OK');
+}).catch(err=>{console.error(err);process.exitCode=1;});

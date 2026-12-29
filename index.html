@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>笔迹 · SVG 重描复核</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="geometry.js"></script>
+<script defer src="path.js"></script>
+<script defer src="svg.js"></script>
+<script defer src="verify.js"></script>
+<script defer src="demo.js"></script>
+<script defer src="canvas.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+  <rect width="36" height="36" rx="9" fill="#123d43"/>
+  <path d="m6 23 9-13 6 9m-9 7 9-13 8 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m17 19 4-6" stroke="#ff934d" stroke-width="3" stroke-linecap="round"/></svg>
+  <h1>笔迹</h1><span>SVG 重描复核</span></div>
+  <nav>
+    <button id="demo" class="text">示例线稿</button>
+    <button id="paste" class="text">粘贴源码</button>
+    <input id="file" type="file" accept=".svg,image/svg+xml" hidden>
+    <button id="open">打开 SVG</button>
+    <button id="export" class="solid">导出处理稿 ↓</button>
+  </nav>
+</header>
+<main>
+  <div id="error" role="alert" hidden></div>
+  <div id="warning" role="alert" hidden></div>
+  <div class="summary">
+    <div class="file"><strong id="name">未载入</strong><div id="meta"></div><button id="back" hidden>返回上一稿</button></div>
+    <div class="stats">
+      <div><small>重描区间</small><b id="count">—</b></div>
+      <div><small>原稿线长</small><b id="total">—</b></div>
+      <div><small>处理稿线长</small><b id="out">—</b></div>
+      <div><small>已减少</small><b id="saved">—</b></div>
+    </div>
+  </div>
+  <div class="work">
+    <section class="canvas" aria-label="画布">
+      <div class="bar">
+        <div class="modes" role="group" aria-label="显示方式">
+          <button data-mode="before">原稿</button><button data-mode="heat" aria-pressed="true">重描图</button><button data-mode="after">处理稿</button>
+        </div>
+        <div class="zoom">
+          <button id="minus" title="缩小" aria-label="缩小">−</button>
+          <output id="scale">100%</output>
+          <button id="plus" title="放大" aria-label="放大">＋</button>
+          <button id="fit">适应</button>
+        </div>
+      </div>
+      <div id="stage">
+        <svg xmlns="http://www.w3.org/2000/svg" id="art" aria-label="本地线稿预览" role="img">
+          <rect id="paper" fill="white"/>
+          <g id="lines" fill="none"></g><g id="overlay" fill="none"></g>
+          <g id="focus" fill="none" pointer-events="none"></g>
+        </svg>
+        <div id="blank" hidden>打开或拖入一份直线 SVG</div>
+      </div>
+      <div class="foot">
+        <div id="key"><span>2 遍</span><span>3 遍以上</span><span>已减为 1 遍</span></div>
+        <small id="hint">点选彩线 · 拖动平移 · 滚轮缩放</small>
+      </div>
+    </section>
+    <aside>
+      <div class="title"><h2>逐段复核</h2><small id="progress"></small></div>
+      <div class="actions"><button id="reduce">全部只留首遍</button><button id="restore">全部保留</button><button id="undo">撤销</button></div>
+      <div class="filters"><select id="layer" aria-label="按图层筛选"></select>
+        <select id="order" aria-label="按顺序排列"><option value="cost">可减长度优先</option><option value="often">遍数优先</option><option value="first">原稿顺序</option></select>
+      </div>
+      <div id="list" aria-label="重描区间列表"></div>
+      <div class="pages"><button id="prev" aria-label="上一页">上一页</button><small id="page"></small><button id="next" aria-label="下一页">下一页</button></div>
+      <div id="inspector" hidden>
+        <div class="title"><b id="which"></b><button id="locate" class="text">放大定位 ↗</button></div>
+        <div id="points"></div>
+        <div id="sources" tabindex="0" aria-label="经过此区间的来源笔画"></div>
+        <button class="solid" id="toggle"></button>
+      </div>
+    </aside>
+  </div>
+  <div class="status"><span id="notice" role="status"></span><button class="text" id="help">支持的格式与限制</button></div>
+  <p>线长按 SVG 用户单位计算，最多显示三位小数。仅比较同层、同色、同宽、端点和转角样式相同的精确直线。所有操作均在本机完成。</p>
+</main>
+<dialog id="inputDialog">
+  <h2>粘贴 SVG 源码</h2>
+  <p>解析成功后将替换当前稿件与选择。仅接受直线图形，文件不超过 3 MiB。</p>
+  <textarea id="xml" aria-label="SVG 源码" placeholder="&lt;svg viewBox=… " spellcheck="false"></textarea>
+  <div class="buttons"><button data-close>取消</button><button class="solid" id="read">检查线稿</button></div>
+</dialog>
+<dialog id="guide">
+  <h2>重描怎样判断？</h2>
+  <p>仅当两段线完全共线且重合了正长度，才会计为重复。交叉、相邻端点、不同分组与不同画笔独立计算。按原稿顺序保留首遍，默认保留全部。选定图层后，彩线、拾取和批量按钮都仅作用于这一层。页面可切换回最近打开的上一稿，关闭或刷新后不会保留。</p>
+  <h3>导入前</h3>
+  <p>使用带 viewBox 的 UTF-8 SVG，可有一级 g 图层。支持 line、polyline、polygon 和仅含 M、L、H、V、Z 的 path，支持大小写。除 line 外请设 fill="none"。用十六进制笔色和无单位笔宽，坐标精确到 0.001。最多两万段。请先展开 CSS 和变换，曲线、文字、虚线与点描均不支持。</p>
+  <h3>交付前</h3>
+  <p>重描图加宽了可选区间。处理稿重建为 M、L 路径，只给完整保留的闭合子路径加 Z。保留画布、层序和画笔，不保留图形 id 与元数据。减笔可能改变断口、转角以及异色叠印的外观。请保留原稿，在绘图软件复查并试画。线长变化不能预测机器用时。</p>
+  <div class="buttons"><button data-close class="solid">明白了</button></div>
+</dialog>
+</body>
+</html>

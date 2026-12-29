@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'sha256-obzotEsYizMGt6PVuCNcqRXmrE6+s4Y1kHs279UN0Cs=' 'sha256-MP1qsQR3HK4YpktuHtL1aq40txdhSMO2+Lzj7UOgeec=' 'sha256-3vSZXW+R8KWRZpLRj7iETVMpzpLbLonaDDBs14xg0ZY=' 'sha256-K/GJcC/qjiloXqZPtuVOA9tNg3UkakijdnKFwgeCmJo=' 'sha256-iCsVR6M7xnQhsQJ1cxvY0zqvRGYvu7xfIW4gEM9scGs=' 'sha256-XpdQxbU0i//XhGT7BGuED31kPwbx8Y1WD8su4UPsK/c=' 'sha256-fgBI1IV0xHZ4Y3PRt9wPhWBQFdCHhxQKzmTwahEouUM='; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>笔迹 · SVG 重描复核</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f5f6f2;--line:#dde2dc;--ink:#143e43;--mint:#e4f3ed;--mute:#5b706e;--orange:#e96825;--hot:#ca2750;--done:#16866c;color:var(--ink);background:var(--bg);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+body,h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:2px}h2{font-size:17px}h3{font-size:15px}
+button,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #cdd7d4;border-radius:7px;padding:8px 14px}
+button,select{cursor:pointer;font-weight:550;white-space:nowrap}
+button:hover:not(:disabled),button[aria-pressed=true],select:hover{background:#e8f3ee;border-color:#a9cbc0}
+button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #6570d6;outline-offset:2px}
+button:disabled,select:disabled{cursor:default;opacity:.42}
+button.text{border:none;background:transparent}
+button.solid{background:var(--ink);border-color:var(--ink);color:white}
+button.solid:hover:not(:disabled){background:#235f62;border-color:#296268}
+header,.brand,nav,.summary,.stats,.bar,.modes,.zoom,.foot,#key,.title,.actions,.filters,.pages,.status,.buttons{display:flex;align-items:center;gap:10px}
+header,.summary,.bar,.foot,.title,.pages,.status{justify-content:space-between}
+header{background:white;border-bottom:1px solid var(--line);padding:15px max(3.4%,(100vw - 1520px)/2)}
+.brand span{border-left:1px solid var(--line);margin-left:3px;padding-left:16px;font-weight:600;color:var(--mute)}
+main{width:min(93.2%,1520px);margin:auto;padding-bottom:25px}
+#error{margin-top:20px;background:#fff2e6;padding:13px 18px;color:#902b10;border-radius:9px;overflow-wrap:anywhere}
+.summary{padding:24px 0;gap:20px}
+.file{min-width:0}.file strong{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:22px}
+small,#meta,.foot,.status,p,#points,.pages{color:var(--mute);font-size:13px}
+.stats{gap:0}.stats div{padding-inline:clamp(16px,2.3vw,42px);border-left:1px solid #d4dbd5}
+.stats div:last-child{padding-right:0}.stats b{display:block;font:600 23px/1.45 "Segoe UI",sans-serif;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+#saved{color:#13785e}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 354px;gap:18px;align-items:stretch}
+.canvas,aside{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 3px 7px #273d3205}
+.canvas{display:flex;flex-direction:column;min-width:0}
+.bar,.foot{padding:13px 17px}
+.modes,.zoom{gap:2px}.modes{padding:3px;background:var(--bg);border-radius:9px}
+.modes button,.zoom button,.pages button{padding:5px 13px;background:transparent;border:0;font-size:13px}
+.modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #183b3926;color:#125f54}
+.zoom button{font-size:17px;padding:3px 8px}.zoom output{width:56px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+#fit{font-size:13px;border-left:1px solid var(--line);margin-left:7px;border-radius:0;padding-left:13px}
+#stage{flex:1;position:relative;background-color:#e9ece8;background-image:radial-gradient(#abbdb785 .9px,transparent 1px);background-size:16px 16px;min-height:clamp(420px,57vh,770px);border-block:1px solid var(--line)}
+#art{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}#art:active{cursor:grabbing}
+#paper{filter:drop-shadow(0 2px 3px #16323117)}#overlay path{cursor:pointer}#blank{position:absolute;top:50%;width:100%;text-align:center}
+#key{gap:15px;flex-wrap:wrap}#key[hidden]{display:none}
+#key span:before{content:"";display:inline-block;width:16px;height:4px;background:var(--orange);border-radius:4px;vertical-align:middle;margin-right:6px}
+#key span:nth-child(2):before{background:var(--hot)}#key span:nth-child(3):before{background:var(--done)}
+aside{padding:18px;display:flex;flex-direction:column;gap:12px}
+.actions,.filters{gap:6px}.actions button,.filters select{flex:1;font-size:13px;padding:7px;min-width:0}
+.actions button:first-child{flex:2;background:var(--mint);border-color:#b9dacc}
+.actions button:nth-child(2){flex:1.5}
+.filters select{font-weight:400}
+#list{min-height:126px;flex:1}
+#list button{width:100%;border:1px solid transparent;background:white;display:grid;grid-template-columns:36px 1fr auto;gap:7px;align-items:center;text-align:left;padding:8px 6px;font-weight:400;font-size:13px}
+#list button:hover{background:var(--bg)}
+#list [aria-current=true]{background:#eff5f2;border-color:#b4d3c8}
+#list b{color:#a5410a;background:#ffeee1;padding:2px 4px;font-size:12px;border-radius:4px;text-align:center}
+#list .triple{color:#aa1f43;background:#ffe6ed}#list .done{color:#087956;background:var(--mint)}
+#list span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#list em{font:500 12px/1.5 "Segoe UI",sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.pages{border-top:1px solid var(--line);padding-top:6px}.pages button{padding:4px 6px}
+#inspector{border-top:1px solid var(--line);padding-top:9px}
+#locate{font-size:12px;padding:5px}
+#points{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+#sources{max-height:105px;overflow:auto;margin:7px 0 11px;font-size:13px}
+#sources div{padding:3px 0;overflow-wrap:anywhere}
+#sources .cut{color:#9b4832;text-decoration:line-through}#toggle{width:100%}
+.status{padding-top:15px}.status button{font-size:13px;padding:5px 0}
+p{line-height:1.8}dialog{color:var(--ink);width:min(500px,92%);padding:24px;border:0;border-radius:15px}dialog::backdrop{background:#09262973}dialog p{margin:10px 0 15px;font-size:14px}
+textarea{width:100%;min-height:200px;resize:vertical;font-family:Consolas,monospace}.buttons{justify-content:flex-end;margin-top:16px}
+[hidden]{display:none!important}
+@media(max-width:1110px){
+  .foot{flex-wrap:wrap}.work{grid-template-columns:minmax(0,1fr) 330px;gap:12px}
+  .stats div{padding-inline:14px}.stats b{font-size:20px}
+  header{padding-inline:2.5%}main{width:95%}aside{padding:15px}
+}
+@media(max-width:900px){
+  header{flex-wrap:wrap}.brand span{font-size:12px}.work{grid-template-columns:1fr}nav{gap:5px}nav button{padding:7px 10px;font-size:13px}
+  .stats b{font-size:17px}.summary{flex-wrap:wrap;gap:12px}.stats{flex:1;justify-content:flex-end;flex-wrap:wrap;row-gap:8px}
+  #stage{min-height:clamp(270px,57vw,480px)}#list{min-height:0}
+}
+@media(max-width:690px){
+  header{padding:10px 3%}.brand svg{width:28px;height:28px}.brand h1{font-size:20px}nav{width:100%;justify-content:space-between;gap:2px}
+  nav button{padding:7px 6px;font-size:12px}
+  .summary{display:block;padding:15px 0}.file strong{font-size:18px}.stats{margin-top:12px;justify-content:space-between}.stats div{padding-inline:8px}.stats div:first-child{padding-left:0;border-left:0}
+  small,#meta,.foot,.status,p,#points,.pages{font-size:12px}.stats b{font-size:16px}
+  .bar,.foot{flex-wrap:wrap;padding:8px;gap:4px}.modes button{padding:5px 7px;font-size:12px}
+  .zoom button{padding:2px 4px}.zoom output{width:43px;font-size:12px}#fit{padding-left:6px;margin-left:2px}
+  #key{gap:8px}#hint{display:none}.foot{justify-content:center}.foot:has(#key[hidden]){padding:0}
+  aside{padding:13px}.status{align-items:baseline}.status button{font-size:12px}
+  #list button{grid-template-columns:38px 1fr auto}
+}
+@media(max-width:360px){
+  .modes button{padding:4px}.zoom output{width:37px}.zoom button{padding:1px 2px}
+  .stats b{font-size:14px}.stats div{padding-inline:4px}nav button{padding:6px 4px}
+}
+#back{margin-top:5px;font-size:12px;padding:2px 9px}
+#list button{grid-template-columns:max-content minmax(0,1fr) auto}
+#list b{font-variant-numeric:tabular-nums;min-width:35px}
+#notice,#error,.file{overflow-wrap:anywhere}
+#warning{margin:14px 0 0;padding:12px;background:#fff1d9;color:#8b3d13;border-radius:8px}
+.status{align-items:baseline}
+@media(max-width:600px){#list em{font-size:11px}}
+
+</style>
+
+
+
+
+
+
+
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+  <rect width="36" height="36" rx="9" fill="#123d43"/>
+  <path d="m6 23 9-13 6 9m-9 7 9-13 8 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m17 19 4-6" stroke="#ff934d" stroke-width="3" stroke-linecap="round"/></svg>
+  <h1>笔迹</h1><span>SVG 重描复核</span></div>
+  <nav>
+    <button id="demo" class="text">示例线稿</button>
+    <button id="paste" class="text">粘贴源码</button>
+    <input id="file" type="file" accept=".svg,image/svg+xml" hidden>
+    <button id="open">打开 SVG</button>
+    <button id="export" class="solid">导出处理稿 ↓</button>
+  </nav>
+</header>
+<main>
+  <div id="error" role="alert" hidden></div>
+  <div id="warning" role="alert" hidden></div>
+  <div class="summary">
+    <div class="file"><strong id="name">未载入</strong><div id="meta"></div><button id="back" hidden>返回上一稿</button></div>
+    <div class="stats">
+      <div><small>重描区间</small><b id="count">—</b></div>
+      <div><small>原稿线长</small><b id="total">—</b></div>
+      <div><small>处理稿线长</small><b id="out">—</b></div>
+      <div><small>已减少</small><b id="saved">—</b></div>
+    </div>
+  </div>
+  <div class="work">
+    <section class="canvas" aria-label="画布">
+      <div class="bar">
+        <div class="modes" role="group" aria-label="显示方式">
+          <button data-mode="before">原稿</button><button data-mode="heat" aria-pressed="true">重描图</button><button data-mode="after">处理稿</button>
+        </div>
+        <div class="zoom">
+          <button id="minus" title="缩小" aria-label="缩小">−</button>
+          <output id="scale">100%</output>
+          <button id="plus" title="放大" aria-label="放大">＋</button>
+          <button id="fit">适应</button>
+        </div>
+      </div>
+      <div id="stage">
+        <svg xmlns="http://www.w3.org/2000/svg" id="art" aria-label="本地线稿预览" role="img">
+          <rect id="paper" fill="white"/>
+          <g id="lines" fill="none"></g><g id="overlay" fill="none"></g>
+          <g id="focus" fill="none" pointer-events="none"></g>
+        </svg>
+        <div id="blank" hidden>打开或拖入一份直线 SVG</div>
+      </div>
+      <div class="foot">
+        <div id="key"><span>2 遍</span><span>3 遍以上</span><span>已减为 1 遍</span></div>
+        <small id="hint">点选彩线 · 拖动平移 · 滚轮缩放</small>
+      </div>
+    </section>
+    <aside>
+      <div class="title"><h2>逐段复核</h2><small id="progress"></small></div>
+      <div class="actions"><button id="reduce">全部只留首遍</button><button id="restore">全部保留</button><button id="undo">撤销</button></div>
+      <div class="filters"><select id="layer" aria-label="按图层筛选"></select>
+        <select id="order" aria-label="按顺序排列"><option value="cost">可减长度优先</option><option value="often">遍数优先</option><option value="first">原稿顺序</option></select>
+      </div>
+      <div id="list" aria-label="重描区间列表"></div>
+      <div class="pages"><button id="prev" aria-label="上一页">上一页</button><small id="page"></small><button id="next" aria-label="下一页">下一页</button></div>
+      <div id="inspector" hidden>
+        <div class="title"><b id="which"></b><button id="locate" class="text">放大定位 ↗</button></div>
+        <div id="points"></div>
+        <div id="sources" tabindex="0" aria-label="经过此区间的来源笔画"></div>
+        <button class="solid" id="toggle"></button>
+      </div>
+    </aside>
+  </div>
+  <div class="status"><span id="notice" role="status"></span><button class="text" id="help">支持的格式与限制</button></div>
+  <p>线长按 SVG 用户单位计算，最多显示三位小数。仅比较同层、同色、同宽、端点和转角样式相同的精确直线。所有操作均在本机完成。</p>
+</main>
+<dialog id="inputDialog">
+  <h2>粘贴 SVG 源码</h2>
+  <p>解析成功后将替换当前稿件与选择。仅接受直线图形，文件不超过 3 MiB。</p>
+  <textarea id="xml" aria-label="SVG 源码" placeholder="&lt;svg viewBox=… " spellcheck="false"></textarea>
+  <div class="buttons"><button data-close>取消</button><button class="solid" id="read">检查线稿</button></div>
+</dialog>
+<dialog id="guide">
+  <h2>重描怎样判断？</h2>
+  <p>仅当两段线完全共线且重合了正长度，才会计为重复。交叉、相邻端点、不同分组与不同画笔独立计算。按原稿顺序保留首遍，默认保留全部。选定图层后，彩线、拾取和批量按钮都仅作用于这一层。页面可切换回最近打开的上一稿，关闭或刷新后不会保留。</p>
+  <h3>导入前</h3>
+  <p>使用带 viewBox 的 UTF-8 SVG，可有一级 g 图层。支持 line、polyline、polygon 和仅含 M、L、H、V、Z 的 path，支持大小写。除 line 外请设 fill="none"。用十六进制笔色和无单位笔宽，坐标精确到 0.001。最多两万段。请先展开 CSS 和变换，曲线、文字、虚线与点描均不支持。</p>
+  <h3>交付前</h3>
+  <p>重描图加宽了可选区间。处理稿重建为 M、L 路径，只给完整保留的闭合子路径加 Z。保留画布、层序和画笔，不保留图形 id 与元数据。减笔可能改变断口、转角以及异色叠印的外观。请保留原稿，在绘图软件复查并试画。线长变化不能预测机器用时。</p>
+  <div class="buttons"><button data-close class="solid">明白了</button></div>
+</dialog>
+<script>
+(function (root) {
+  "use strict";
+
+  const SCALE = 1000;
+  const MAX_SEGMENTS = 20000;
+  const MAX_USES = 250000;
+
+  function checkPoint(point) {
+    if (!Array.isArray(point) || point.length !== 2 ||
+        !Number.isSafeInteger(point[0]) || !Number.isSafeInteger(point[1]) ||
+        Math.abs(point[0]) > 1e9 || Math.abs(point[1]) > 1e9) {
+      throw new RangeError("线段坐标必须是绝对值不超过 10 亿的定点整数。");
+    }
+  }
+
+  // Every nonvertical line is ordered by x, including descending diagonals.
+  function compare(a, b) {
+    return a[0] - b[0] || a[1] - b[1];
+  }
+
+  function gcd(a, b) {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+
+  function lineKey(segment, low, high) {
+    const dx = high[0] - low[0];
+    const dy = high[1] - low[1];
+    const divisor = gcd(dx, Math.abs(dy));
+    const x = dx / divisor;
+    const y = dy / divisor;
+    // Products can exceed 2^53 even though all differences are exact.
+    const offset = BigInt(x) * BigInt(low[1]) - BigInt(y) * BigInt(low[0]);
+    return JSON.stringify([segment.layer, segment.stroke, segment.width,
+      segment.cap, segment.join, x, y, offset.toString()]);
+  }
+
+  function distance(a, b) {
+    return Math.hypot(b[0] - a[0], b[1] - a[1]) / SCALE;
+  }
+
+  // Neumaier compensation keeps small strokes visible in very large drawings.
+  function lengthSum() {
+    let sum = 0;
+    let correction = 0;
+    return {
+      add(length) {
+        const next = sum + length;
+        correction += sum >= length ? (sum - next) + length : (length - next) + sum;
+        sum = next;
+      },
+      value() { return sum + correction; }
+    };
+  }
+
+  function analyze(segments) {
+    if (segments.length > MAX_SEGMENTS) {
+      throw new RangeError("线段数量超过 20000，请拆分线稿后再试。");
+    }
+    const lines = new Map();
+    const total = lengthSum();
+    segments.forEach((segment, index) => {
+      const { a, b } = segment;
+      checkPoint(a);
+      checkPoint(b);
+      const order = compare(a, b);
+      if (!order) throw new RangeError("第 " + (index + 1) + " 条线段长度为零。");
+      const [low, high] = order < 0 ? [a, b] : [b, a];
+      const key = lineKey(segment, low, high);
+      if (!lines.has(key)) lines.set(key, []);
+      lines.get(key).push({ point: low, index, start: true },
+        { point: high, index, start: false });
+      total.add(distance(a, b));
+    });
+
+    const atoms = [];
+    const unique = lengthSum();
+    let uses = 0;
+    for (const events of lines.values()) {
+      events.sort((p, q) => compare(p.point, q.point));
+      const active = new Set();
+      let a;
+      for (const { point: b, index, start } of events) {
+        // Events sharing an endpoint all take effect before the next interval.
+        if (active.size && compare(a, b)) {
+          uses += active.size;
+          if (uses > MAX_USES) {
+            throw new RangeError("区间与原线段的对应关系超过 250000，请拆分线稿后再试。");
+          }
+          const users = Array.from(active).sort((i, j) => i - j);
+          const length = distance(a, b);
+          atoms.push({ a, b, users, length });
+          unique.add(length);
+        }
+        if (start) active.add(index);
+        else active.delete(index);
+        a = b;
+      }
+    }
+    return { atoms, total: total.value(), unique: unique.value() };
+  }
+
+  function select(segments, atoms, singles) {
+    const retained = segments.map(() => []);
+    atoms.forEach((atom, index) => {
+      if (singles.has(index)) retained[atom.users[0]].push(atom);
+      else for (const source of atom.users) retained[source].push(atom);
+    });
+
+    const result = [];
+    retained.forEach((pieces, source) => {
+      const segment = segments[source];
+      const reverse = compare(segment.a, segment.b) > 0;
+      pieces.sort((p, q) => compare(p.a, q.a));
+      if (reverse) pieces.reverse();
+      let last;
+      for (const piece of pieces) {
+        const a = reverse ? piece.b : piece.a;
+        const b = reverse ? piece.a : piece.b;
+        if (last && !compare(last.b, a)) {
+          last.b = b;
+        } else {
+          last = { a, b, source };
+          result.push(last);
+        }
+      }
+    });
+    return result;
+  }
+
+  const api = Object.freeze({ analyze, select });
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.InkGeometry = api;
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+
+  const LIMIT = 1_000_000_000;
+  const MAX_SEGMENTS = 20_000;
+  const decimal = /([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?/y;
+
+  function fail(at, reason) {
+    throw new Error('第 ' + (at + 1) + ' 个字符：' + reason);
+  }
+
+  // Shift the decimal point as text. Rounding Number(token) * 1000 would
+  // silently turn some off-grid coordinates into exact-looking overlaps.
+  function fixed(match, at) {
+    if (match[0].length > 128) fail(at, '单个数值超过 128 个字符');
+    const exponent = Number(match[5] || 0);
+    if (Math.abs(exponent) > 100) fail(at, '指数绝对值不能超过 100');
+    const fraction = match[3] || match[4] || '';
+    let digits = ((match[2] || '') + fraction).replace(/^0+/, '');
+    if (!digits) return 0;
+    const shift = exponent + 3 - fraction.length;
+    if (shift < 0) {
+      if (!digits.endsWith('0'.repeat(-shift))) fail(at, '坐标必须是 0.001 的整数倍');
+      digits = digits.slice(0, shift);
+    } else {
+      digits += '0'.repeat(shift);
+    }
+    const value = Number(digits);
+    if (value > LIMIT) fail(at, '坐标绝对值不能超过 1000000');
+    return match[1] === '-' ? -value : value;
+  }
+
+  class Scanner {
+    constructor(text) {
+      if (typeof text !== 'string') fail(0, '需要文本');
+      if (text.length > 1_000_000) fail(1_000_000, '输入超过 1000000 个字符');
+      this.text = text;
+      this.i = 0;
+    }
+
+    space() {
+      while (this.i < this.text.length && /[ \t\r\n]/.test(this.text[this.i])) this.i++;
+    }
+
+    read(allowComma, origin = 0) {
+      this.space();
+      if (allowComma && this.text[this.i] === ',') {
+        const comma = this.i++;
+        this.space();
+        if (this.i === this.text.length || /[a-zA-Z]/.test(this.text[this.i])) {
+          fail(comma, '逗号后需要坐标');
+        }
+      }
+      const at = this.i;
+      decimal.lastIndex = at;
+      const match = decimal.exec(this.text);
+      if (!match) fail(at, this.text[at] === ',' ? '多余的逗号' : '需要有效的坐标');
+      this.i = decimal.lastIndex;
+      const result = origin + fixed(match, at);
+      if (Math.abs(result) > LIMIT) fail(at, '相对移动后坐标绝对值超过 1000000');
+      return result;
+    }
+  }
+
+  function number(text) {
+    const s = new Scanner(text);
+    const value = s.read(false);
+    s.space();
+    if (s.i !== text.length) fail(s.i, '数值后有多余字符');
+    return value;
+  }
+
+  function same(a, b) {
+    return a[0] === b[0] && a[1] === b[1];
+  }
+
+  function line(segments, a, b, run, at) {
+    if (same(a, b)) fail(at, '零长度线段可能表示圆点，无法安全处理');
+    if (segments.length >= MAX_SEGMENTS) fail(at, '线段数超过 20000');
+    segments.push({ a, b, run });
+  }
+
+  function path(d, closedRuns) {
+    const s = new Scanner(d);
+    const segments = [];
+    let current = [0, 0], start = null, run = -1;
+    let repeat = '', pendingMove = -1;
+    for (;;) {
+      s.space();
+      if (s.i === d.length) break;
+      const at = s.i;
+      const explicit = /[a-zA-Z]/.test(d[at]);
+      const command = explicit ? d[s.i++] : repeat;
+      if (!command) fail(at, '需要路径命令');
+      const op = command.toUpperCase();
+      if (!'MLHVZ'.includes(op)) fail(at, '不支持路径命令 ' + command + '，仅支持 M、L、H、V、Z');
+      if (run < 0 && op !== 'M') fail(at, '路径必须以 M 或 m 开始');
+      if (pendingMove >= 0 && (op === 'M' || op === 'Z')) fail(at, '子路径缺少线段');
+
+      if (op === 'Z') {
+        if (!start) fail(at, '重复闭合命令');
+        if (!same(current, start)) line(segments, current, start, run, at);
+        closedRuns?.add(run);
+        current = start;
+        start = null;
+        repeat = '';
+        continue;
+      }
+
+      const relative = command !== op;
+      const [x, y] = current;
+      const next = [
+        op === 'V' ? x : s.read(!explicit, relative ? x : 0),
+        op === 'H' ? y : s.read(op !== 'V' || !explicit, relative ? y : 0)
+      ];
+      if (op === 'M') {
+        start = next;
+        run++;
+        pendingMove = at;
+        repeat = relative ? 'l' : 'L';
+      } else {
+        // After Z a drawing command starts another subpath at the old start.
+        if (!start) {
+          start = current;
+          run++;
+        }
+        line(segments, current, next, run, at);
+        pendingMove = -1;
+        repeat = command;
+      }
+      current = next;
+    }
+    if (pendingMove >= 0) fail(pendingMove, '子路径缺少线段');
+    if (!segments.length) fail(0, '路径缺少线段');
+    return segments;
+  }
+
+  function points(text, closed) {
+    const s = new Scanner(text);
+    const segments = [];
+    let first, last;
+    for (;;) {
+      const end = s.i;
+      s.space();
+      if (s.i === text.length) break;
+      const at = s.i;
+      if (last && at === end && text[at] !== ',') fail(at, '坐标对之间需要空白或逗号');
+      const x = s.read(!!last);
+      if (s.i < text.length && !/[ \t\r\n,-]/.test(text[s.i])) fail(s.i, '横纵坐标之间缺少分隔符');
+      const next = [x, s.read(true)];
+      if (last) line(segments, last, next, 0, at);
+      else first = next;
+      last = next;
+    }
+    if (!segments.length) fail(s.i, '至少需要两个点');
+    if (closed && !same(last, first)) line(segments, last, first, 0, s.i);
+    return segments;
+  }
+
+  const api = { number, path, points };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.InkPath = api;
+})(globalThis);
+
+</script>
+<script>
+(function(){
+  'use strict';
+  const N=InkPath.number,U='http://www.w3.org/2000/svg',INK='http://www.inkscape.org/namespaces/inkscape';
+  const paint=['stroke','stroke-width','stroke-linecap','stroke-linejoin','fill'];
+  const fields={svg:['viewBox','width','height','version','preserveAspectRatio'],g:[],
+    line:['x1','x2','y1','y2'],path:['d'],polygon:['points'],polyline:['points']};
+  const fail=msg=>{throw Error(msg);};
+  const fmt=x=>String(x/1000);
+  const point=p=>p.map(fmt).join(' ');
+  function ascii(s){
+    if(/[^\t\r\n\x20-\x7e]/.test(s))fail('数值和画笔属性仅接受 ASCII 字符。');
+    return s.trim();
+  }
+  function ink(v){
+    let t=(v||'').trim().toLowerCase();
+    const colors={black:'#000000',red:'#ff0000',blue:'#0000ff',green:'#008000',white:'#ffffff',gray:'#808080'};
+    if(Object.hasOwn(colors,t))return colors[t];
+    if(/^#[0-9a-f]{3}$/.test(t))t='#'+[...t.slice(1)].map(c=>c+c).join('');
+    if(!/^#[0-9a-f]{6}$/.test(t))fail('笔色请用 #RGB 或 #RRGGBB，如 #16444b。');
+    return t;
+  }
+  function parse(text){
+    if(typeof text!=='string'||text.length>3*1024*1024||new TextEncoder().encode(text).length>3*1024*1024)fail('文件上限 3 MiB。');
+    if(/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i.test(text))fail('不支持文档类型、实体或样式指令。');
+    if((text.match(/</g)||[]).length>60000)fail('XML 标签过多。');
+    const xml=new DOMParser().parseFromString(text,'image/svg+xml'),root=xml.documentElement;
+    if(root.localName!=='svg'||(root.namespaceURI&&root.namespaceURI!==U)||xml.getElementsByTagName('parsererror').length)
+      fail('找不到有效的 SVG 根节点，请检查 XML 格式。');
+    const rect=ascii(root.getAttribute('viewBox')||'').split(/\s*,\s*|\s+/,5);
+    if(rect.length!==4)fail('需要包含原点和宽高的 viewBox。');
+    const view=rect.map(N);
+    if(view[2]<=0||view[3]<=0)fail('画布宽高必须大于零。');
+    const size=['width','height'].map(k=>ascii(root.getAttribute(k)||''));
+    if(size.some(Boolean)&&size.some(v=>!(/^(?:\d+\.?\d*|\.\d+)(?:mm|in|px|cm|pt)?$/.test(v)&&parseFloat(v)>0&&v.length<24)))
+      fail('画布宽高要同时给出，使用正数，可带 mm、cm、in、pt 或 px。');
+    const aspect=root.getAttribute('preserveAspectRatio');
+    if(aspect&&!/^xMidYMid(?:\s+meet)?$/.test(ascii(aspect)))fail('只支持默认画布缩放 xMidYMid meet。');
+    const segments=[],layers=['根图层'],groups=[null],names=new Set();
+    let sequence=0;
+    function visit(el,layer,inherit){
+      const tag=el.localName;
+      if(el.namespaceURI!==root.namespaceURI||!Object.hasOwn(fields,tag)||tag==='svg'&&el!==root)fail('不支持元素 <'+tag+'>。请先转换为直线。');
+      const id=el.getAttribute('id');
+      if(id!==null){
+        if(!id||id.length>120||names.has(id)||/[\s\p{Cc}\p{Cf}]/u.test(id))fail('标识 id 为空、重复、含空白、不可见或过长。');
+        names.add(id);
+      }
+      const desc=tag+(id?' #'+id:'');
+      const styles={...inherit};
+      for(const attr of el.attributes){
+        if(attr.namespaceURI==='http://www.w3.org/2000/xmlns/')continue;
+        const key=attr.name;
+        if(key==='id'||fields[tag].includes(key))continue;
+        if(tag==='g'&&attr.namespaceURI===INK&&['label','groupmode'].includes(attr.localName))continue;
+        if(paint.includes(key)&&attr.value.length<100){styles[key]=ascii(attr.value).toLowerCase();continue;}
+        fail(desc+' 不支持属性 '+key+'。请先展开样式和变换。');
+      }
+      if(tag==='g'||tag==='svg'){
+        const from=segments.length;
+        if(tag==='g'){
+          if(layer!==0||layers.length>256)fail('仅支持一级 g 图层，最多 256 个。');
+          const label=el.getAttributeNS(INK,'label'),mode=el.getAttributeNS(INK,'groupmode');
+          if(label!==null&&(!label.trim()||label.length>120||/[\p{Cc}\p{Cf}]/u.test(label)))fail('图层名称无效或过长。');
+          if(mode!==null&&!['layer','group'].includes(mode))fail('图层类型不支持。');
+          layer=layers.length;layers.push(label||id||'图层 '+layer);
+          groups.push({id,label,mode});
+        }
+        for(const child of el.childNodes){
+          if(child.nodeType===8)continue;
+          if(child.nodeType===3&&!child.textContent.trim())continue;
+          if(child.nodeType!==1)fail(desc+' 内仅支持图形与空白。');
+          if(['title','desc'].includes(child.localName)&&!child.childElementCount)continue;
+          visit(child,layer,styles);
+        }
+        if(tag==='g'&&from===segments.length)fail(desc+' 为空，先移除空组。');
+        return;
+      }
+      if(el.childElementCount||el.textContent.trim())fail(desc+' 内不应有嵌入元素或文字。');
+      sequence++;
+      try{
+        if(tag!=='line'&&styles.fill!=='none')fail('路径、折线和多边形需明确设置 fill="none"。');
+        const stroke=ink(styles.stroke),width=N(styles['stroke-width']??'1'),
+          cap=styles['stroke-linecap']??'butt',join=styles['stroke-linejoin']??'miter';
+        if(width<=0||!['round','butt','square'].includes(cap)||!['round','bevel','miter'].includes(join))
+          fail('笔宽、端点或转角属性不支持。');
+        const coord=k=>N(el.getAttribute(k)??'0');
+        const closed=new Set();
+        let pieces;
+        if(tag==='line')pieces=[{a:[coord('x1'),coord('y1')],b:[coord('x2'),coord('y2')],run:0}];
+        else if(tag==='path')pieces=InkPath.path(el.getAttribute('d')||'',closed);
+        else {
+          if(tag==='polygon')closed.add(0);
+          pieces=InkPath.points(el.getAttribute('points')||'',tag==='polygon');
+        }
+        if(pieces.length+segments.length>20000)fail('总线段数超过 20,000。');
+        pieces.forEach(({a,b,run},i)=>{
+          if(a[0]===b[0]&&a[1]===b[1])fail('第 '+(i+1)+' 段为零长。');
+          if([a,b].some(p=>p[0]<view[0]||p[1]<view[1]||p[0]>view[0]+view[2]||p[1]>view[1]+view[3]))fail('第 '+(i+1)+' 段超出 viewBox，先扩展画布。');
+          const close=closed.has(run)&&pieces[i+1]?.run!==run;
+          segments.push({a,b,run:sequence+'-'+run,close,layer,stroke,width,cap,join,label:id||tag+' '+sequence,part:i+1});
+        });
+      }catch(err){fail('图形 '+sequence+'（'+desc+'）'+err.message);}
+    }
+    visit(root,0,{});
+    if(!segments.length)fail('没有找到可检查的线段。');
+    return {segments,view,size,layers,groups};
+  }
+  // Only original, wholly retained, closed subpaths may carry Z into the new file.
+  function closures(segments,selected){
+    const result=new Set();
+    let last=-1,whole=false;
+    for(const {a,b,source} of selected){
+      const s=segments[source];
+      if(s.run!==segments[last]?.run)whole=segments[source-1]?.run!==s.run;
+      else if(last+1!==source)whole=false;
+      if(a[0]!==s.a[0]||a[1]!==s.a[1]||b[0]!==s.b[0]||b[1]!==s.b[1])whole=false;
+      if(whole&&s.close)result.add(source);
+      last=source;
+    }
+    return result;
+  }
+  // Equal coordinates alone do not mean a removed excursion was an original join.
+  function contiguous(segments,prev,cur){
+    if(!prev||cur.source!==prev.source+1)return false;
+    const s=segments[cur.source],p=segments[prev.source];
+    return s.run===p.run&&prev.b[0]===p.b[0]&&prev.b[1]===p.b[1]&&
+      cur.a[0]===s.a[0]&&cur.a[1]===s.a[1]&&prev.b[0]===cur.a[0]&&prev.b[1]===cur.a[1];
+  }
+  function serialize(doc,selected,closed=closures(doc.segments,selected)){
+    const {segments,view,size,groups}=doc;
+    if(selected.length>20000)fail('处理稿超过 20,000 段，请减少局部分割或拆分图稿再导出。');
+    const esc=s=>s.replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
+    const lengths=size[0]?` width="${size[0]}" height="${size[1]}"`:'';
+    const ns=groups.some(g=>g&&(g.label||g.mode))?` xmlns:inkscape="${INK}"`:'';
+    const out=[`<svg xmlns="${U}"${ns} viewBox="${view.map(fmt).join(' ')}"${lengths} fill="none">`];
+    let layer=0,last=null,run=[];
+    function flush(){
+      if(run.length)out.push(run.join('')+'"/>');
+      run=[];
+    }
+    for(const item of selected){
+      const {a,b,source}=item;
+      const s=segments[source];
+      const same=contiguous(segments,last,item);
+      if(!same)flush();
+      if(layer!==s.layer){
+        if(layer)out.push('</g>');
+        layer=s.layer;
+        if(layer){
+          const g=groups[layer];
+          const attr=(k,v)=>v?` ${k}="${esc(v)}"`:'';
+          out.push('<g'+attr('id',g.id)+attr('inkscape:label',g.label)+attr('inkscape:groupmode',g.mode)+'>');
+        }
+      }
+      if(!same)run.push(`<path stroke="${s.stroke}" stroke-width="${fmt(s.width)}" stroke-linecap="${s.cap}" stroke-linejoin="${s.join}" d="M${point(a)}`);
+      run.push(' L'+point(b));
+      if(closed.has(source))run.push(' Z');
+      last=item;
+    }
+    flush();
+    if(layer)out.push('</g>');
+    out.push('</svg>');
+    return out.join('\n')+'\n';
+  }
+  function checked(doc,selected){
+    const closed=closures(doc.segments,selected);
+    const output=serialize(doc,selected,closed),copy=parse(output);
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    if(!equal(doc.groups,copy.groups)||!equal(doc.size,copy.size)||!equal(doc.view,copy.view)||copy.segments.length!==selected.length)
+      fail('回读后画布、图层或笔画数不符，已阻止导出。');
+    for(let i=0;i<selected.length;i++){
+      const before=selected[i],source=doc.segments[before.source],after=copy.segments[i];
+      if(i&&contiguous(doc.segments,selected[i-1],before)!==(copy.segments[i-1].run===after.run))
+        fail('回读路径连接关系不符，已阻止导出。');
+      if(!equal(before.a,after.a)||!equal(before.b,after.b)||after.close!==closed.has(before.source)||['stroke','width','cap','join','layer'].some(k=>source[k]!==after[k]))
+        fail('回读第 '+(i+1)+' 段的坐标或画笔不符，已阻止导出。');
+    }
+    return output;
+  }
+  globalThis.InkSVG=Object.freeze({parse,serialize,checked,point,closures,contiguous});
+})();
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  function fail(message) {
+    throw new Error("笔迹复核失败：" + message);
+  }
+
+  function validPoint(p) {
+    return Array.isArray(p) && p.length === 2 &&
+      Number.isSafeInteger(p[0]) && Number.isSafeInteger(p[1]) &&
+      Math.abs(p[0]) <= 1e9 && Math.abs(p[1]) <= 1e9;
+  }
+
+  function lineOf(segment) {
+    if (!segment || !validPoint(segment.a) || !validPoint(segment.b)) {
+      fail("原线段坐标无效。");
+    }
+    const { a, b } = segment;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    if (!dx && !dy) fail("原线段长度为零。");
+    const end = Math.abs(dx || dy);
+    return {
+      a, dx, dy, end, last: 0,
+      partition: new Map([[0, -1], [end, 1]]),
+      retained: new Map()
+    };
+  }
+
+  // Project onto an integer axis increasing in the original drawing direction.
+  function position(line, point) {
+    if (!validPoint(point)) fail("区间端点坐标无效。");
+    const { a, dx, dy, end } = line;
+    const x = point[0] - a[0], y = point[1] - a[1];
+    const onLine = dx === 0 ? x === 0 : dy === 0 ? y === 0 :
+      BigInt(x) * BigInt(dy) === BigInt(y) * BigInt(dx);
+    const t = dx ? x * Math.sign(dx) : y * Math.sign(dy);
+    if (!onLine || t < 0 || t > end) fail("区间端点偏离或超出原线段。");
+    return t;
+  }
+
+  // A half-open interval changes coverage only at its two ends. Cancelling
+  // opposite changes accepts different subdivisions, but never a gap or extra pass.
+  function change(events, t, delta) {
+    const count = (events.get(t) || 0) + delta;
+    if (count) events.set(t, count);
+    else events.delete(t);
+  }
+
+  function validIndex(index, count) {
+    return Number.isInteger(index) && index >= 0 && index < count;
+  }
+
+  function check(segments, atoms, singles, selected) {
+    if (!Array.isArray(segments) || !Array.isArray(atoms) || !Array.isArray(selected) ||
+        !singles || typeof singles.has !== "function" ||
+        typeof singles[Symbol.iterator] !== "function") fail("复核数据格式无效。");
+    for (const index of singles) {
+      if (!validIndex(index, atoms.length)) fail("保留策略引用了不存在的区间。");
+    }
+    const lines = Array.from(segments, lineOf);
+    for (let i = 0; i < atoms.length; i++) {
+      const atom = atoms[i];
+      if (!atom || !Array.isArray(atom.users) || !atom.users.length) fail("区间缺少来源。");
+      const once = singles.has(i);
+      let previous = -1;
+      for (const source of atom.users) {
+        if (!validIndex(source, lines.length) || source <= previous) fail("区间来源或顺序无效。");
+        const first = segments[atom.users[0]], current = segments[source];
+        if (first.layer !== current.layer || first.stroke !== current.stroke ||
+            first.width !== current.width || first.cap !== current.cap || first.join !== current.join) {
+          fail("同一区间的笔画图层或样式不同。");
+        }
+        const line = lines[source];
+        const a = position(line, atom.a), b = position(line, atom.b);
+        if (a === b) fail("区间长度为零。");
+        const start = Math.min(a, b), end = Math.max(a, b);
+        change(line.partition, start, 1);
+        change(line.partition, end, -1);
+        if (!once || previous === -1) {
+          change(line.retained, start, 1);
+          change(line.retained, end, -1);
+        }
+        previous = source;
+      }
+    }
+
+    let previous = -1;
+    for (const piece of selected) {
+      if (!piece || !validIndex(piece.source, lines.length)) fail("输出片段来源无效。");
+      if (piece.source < previous) fail("输出片段改变了原笔画顺序。");
+      previous = piece.source;
+      const line = lines[piece.source];
+      const start = position(line, piece.a), end = position(line, piece.b);
+      if (start >= end) fail("输出片段反向或长度为零。");
+      if (start < line.last) fail("同一笔画内的片段重复或乱序。");
+      line.last = end;
+      change(line.retained, start, -1);
+      change(line.retained, end, 1);
+    }
+    for (const line of lines) {
+      if (line.partition.size) fail("区间未恰好覆盖原线段一次。");
+      if (line.retained.size) fail("输出有遗漏或添笔，与保留策略不符。");
+    }
+    return true;
+  }
+
+  const api = Object.freeze({ check });
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.InkVerify = api;
+})(globalThis);
+
+</script>
+<script>
+// 潮汐街。每条路径保留独立的笔画名，便于在复核时追溯共用边。
+globalThis.InkDemo = (() => {
+  const svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 480" fill="none" stroke="#133f47" stroke-linecap="round" stroke-linejoin="round">'];
+  const violet = '#5453b4', ink = '#133f47';
+  function draw(name, d, w=2, color=ink) {
+    svg.push(`<path id="${name}" stroke="${color}" stroke-width="${w}" d="${d}"/>`);
+  }
+  function fine(name, d) { draw(name, d, 1.2); }
+  function blue(name, d, w=1.8) { draw(name, d, w, violet); }
+  function circle(x, y, r) {
+    return Array.from({length: 24}, (_,i) => {
+      const a = i*Math.PI/12;
+      return (i?'L':'M') + (x+r*Math.cos(a)).toFixed(2)+' '+(y+r*Math.sin(a)).toFixed(2);
+    }).join('')+'Z';
+  }
+  const repeat = (n, fn) => Array.from({length:n}, (_,i)=>fn(i)).join(' ');
+  function windowAt(x,y,h) {
+    const p = 'M'+x+' '+y;
+    draw('窗框'+x, p+` h34 v${h} h-34 Z`);
+    if(h<70) draw('窗台'+x, `M${x} ${y+h} h-4 v5 h42 v-5 h-4`);
+    fine('格栅'+x, `M${x+4} ${y+4} h26 v${h-8} h-26 Z m13 0 v${h-8} M${x+4} ${y+20} h26`);
+    blue('映光'+x, `M${x+8} ${y+12} l4 -4 m9 28 l5 -5 m-5 13 l6 -6`,1.25);
+  }
+
+  svg.push('<g id="远海">');
+  blue('斜阳',circle(726,130,32)+' M675 138 h30 m13 0 h71 M694 147 h56 M730 156 h44',1.4);
+  draw('海鸥','M95 108 l10 1 8 5 6 -9 12 -6 M170 77 l9 2 5 4 6 -6 10 -2 M577 59 l10 -2 8 3 6 -7 11 -3 M622 80 l6 -2 7 2 5 -6 8 -2',1.7);
+  blue('浮云','M42 159 h26 l8 -9 9 -2 6 2 9 -10 14 -4 14 4 8 9 h13 l12 10 h25 M57 167 h50 M201 115 h-30 M474 34 h42 l9 -7 12 -1 9 8 h17',1.25);
+  blue('海平线','M21 331 H160 M681 331 H817 M35 339 h28 m54 0 h32 M697 339 h20 m78 0 h14',1.3);
+  draw('灯塔','M68 315 L77 235 H99 L108 315 M73 234 h-4 v-6 h38 v6 h-5 M77 228 v-21 M99 207 v21 M72 207 l16 -14 16 14 Z M88 193 v-10');
+  fine('塔灯','M84 209 v17 M92 209 v17 M74 228 v-10 h28 v10 M85 248 h5 v10 h-5 Z M84 290 h6 v11 h-6 Z');
+  blue('塔身色带','M74 263 l28 10 M73 272 l30 11 M74 267 l28 10');
+  draw('防波堤','M35 331 l13 -11 16 -1 6 -7 22 4 14 -4 10 8 8 -1 11 12 M51 330 l7 -6 10 1 M98 324 l7 -4 6 5',1.6);
+  draw('帆船','M709 321 h86 l-12 13 h-60 Z M752 321 v-85 M747 249 l-31 65 h31 Z M758 257 l29 57 h-29 Z');
+  blue('帆影','M752 237 l-17 5 17 4 M722 326 h60 M764 281 l12 26 h-12 M735 346 h54 M726 352 h36');
+  svg.push('</g><g id="潮汐街">');
+
+  draw('钟楼外墙','M160 382 V166 L239 87 L318 166 V382 Z');
+  draw('钟楼山墙','M148 168 L239 77 L330 168 M149 177 L239 87 L318 166 M159 174 H318');
+  draw('屋脊压条','M266 114 L298 146');
+  fine('风标','M239 76 V41 M220 54 H256 L250 49 M256 54 L250 59 M219 48 l8 6 -8 6 Z');
+  blue('钟面',circle(239,136,24)+circle(239,136,19)+' M239 122 v14 l10 5');
+  fine('钟楼砖纹','M173 168 h15 m-3 -6 h14 M277 157 h7 v6 h13 M164 244 h10 m-4 6 h12');
+  [187,257].forEach(x=>windowAt(x,189,57));
+  draw('书店门楣','M160 263 H318 V291 H160 Z M172 268 h134 v18 H172 Z');
+  blue('书店招牌','M210 277 H225 M253 277 H268 M239 281 l-10 -3 v-6 l10 3 10 -3 v6 Z M239 275 v6');
+  draw('书店门','M176 382 V302 H214 V382 M181 377 v-69 h28 v69 Z M181 348 h28 M203 355 v6');
+  draw('书店橱窗','M226 302 H301 V360 H226 Z M226 333 H301');
+  draw('书店窗台','M226 360 H301 V366 H226 Z');
+  fine('书架',repeat(2,j=>repeat(3,i=>`M${230+23*i} ${332+j*27} v-16 h5 v16 m3 0 v-20 h4 v20 m8 0 l-6 -15`)));
+  blue('门廊阴影','M170 296 h138 M231 373 h65 M182 321 l9 -9 m-7 15 l5 -5');
+
+  draw('咖啡馆外墙','M318 382 V112 H530 V382 Z');
+  draw('折线屋顶','M307 112 L333 52 H515 L541 112 Z M309 118 H539 V124 H309 Z');
+  draw('屋顶基座','M490 112 H353');
+  draw('烟囱','M466 52 V27 M491 27 V52 M462 27 h33 v-6 h-33 Z');
+  fine('瓦垄', repeat(4,i=>`M${336+59*i} 57 l${6*i-9} 47`));
+  fine('瓦片','M331 68 h15 M386 85 h13 m46 0 h14 M479 59 h25 M508 96 h18');
+  for(const x of [362,424,486]){
+    draw('天窗'+x,`M${x-15} 101 v-21 l15 -12 15 12 v21 Z m6 -5 v-14 h18 v14 Z m9 0 v-14`);
+    blue('窗檐'+x,`M${x-20} 80 l20 -17 20 17`,2.4);
+    windowAt(x-17,148,71);
+    fine('拱眉'+x,`M${x-20} 147 l6 -8 9 -4 h10 l9 4 6 8 M${x-25} 151 v41 m50 0 v-41`);
+  }
+  draw('阳台围栏','M330 198 H518 V224 H330 Z');
+  draw('阳台底座','M325 224 H523 V231 H325 Z');
+  blue('铁艺',repeat(12,i=>`M${336+i*15} 201 v20 m0 -10 l7 -8 7 8 -7 8 Z`),1.3);
+  fine('阳台托架',repeat(4,i=>`M${340+52*i} 232 l7 9 h5 l6 -9`));
+  draw('遮阳篷','M336 251 H512 L534 287 H314 Z M314 287 v10 H534 v-10');
+  draw('篷布下摆','M334 287 H514');
+  blue('篷布条纹',repeat(11,i=>`M${336+i*16} 251 L${314+i*20} 287 v10`),2.2);
+  blue('篷布排线',repeat(6,i=>repeat(4,j=>`M${339+i*32+3*j} 254 L${318+i*40+4*j} 284`)),1.35);
+  draw('咖啡馆玻璃门','M401 382 V297 H447 V382 M407 373 V307 H441 V373 Z M407 350 H441 M434 355 v8');
+  for(const x of [336,460]){
+    draw('咖啡窗'+x,`M${x} 307 h52 v53 h-52 Z m26 0 v53 m-26 -37 h52`);
+    fine('吊灯'+x,`M${x+13} 323 v11 l-7 7 h14 l-7 -7 M${x+39} 323 v8 l-7 7 h14 l-7 -7`);
+    blue('墙裙'+x,`M${x-4} 365 h60 m-53 6 h46`);
+  }
+
+  draw('鱼铺外墙','M530 382 V185 H544 V161 H561 V139 H581 V119 H630 V139 H650 V161 H667 V185 H681 V382 Z');
+  draw('鱼铺压顶','M526 185 H544 M540 161 H561 M557 139 H581 M576 119 H635 M630 139 H655 M650 161 H671 M667 185 H686 M530 194 H681');
+  blue('阁楼气窗',circle(606,158,17)+' M594 151 h24 M590 158 h32 M594 165 h24');
+  [559,619].forEach(x=>windowAt(x,207,54));
+  fine('百叶窗', repeat(9,i=>`M542 ${210+6*i} h11 M659 ${210+6*i} h11`));
+  draw('鱼铺腰线','M530 278 H681 M681 285 H530');
+  draw('拱门','M610 382 V322 L614 309 L623 300 L635 296 L647 300 L656 309 L660 322 V382 M610 322 H660 M635 322 V382');
+  blue('门扇','M616 328 h13 v44 h-13 Z M641 328 h13 v44 h-13 Z M635 322 l-14 -15 M635 322 v-19 M635 322 l14 -15');
+  draw('鱼铺橱窗','M545 301 H596 V359 H545 Z M545 359 V365 H596 V359 M553 301 V315 M588 301 V315');
+  blue('木鱼招牌','M550 327 l8 -8 12 -3 11 5 9 -6 v23 l-9 -6 -11 5 -12 -3 Z M562 319 l4 8 -4 8 M557 326 h2 M551 349 h38');
+  fine('砖缝','M548 375 h13 v-5 h10 M667 374 h9 M665 306 h11 m-7 -6 h9 M543 201 h9');
+
+  draw('码头边缘','M24 382 H816 M42 397 H798 M105 402 H327 M535 402 H762');
+  draw('石阶','M277 382 h87 l7 11 h-101 Z M470 382 h90 l7 11 h-104 Z');
+  fine('石缝',repeat(6,i=>`M${58+34*i} 383 l-5 9 M${586+34*i} 383 l5 9`));
+  for(const x of [79,739]){
+    draw('系船柱'+x,`M${x} 382 v-20 h-5 v-6 h34 v6 h-5 v20 M${x} 362 h24`);
+    fine('缆绳'+x,`M${x-3} 367 l30 4 m-30 0 l30 4`);
+  }
+  blue('倒影',repeat(9,i=>`M${65+i*78} ${412+i%3*4} h${39+i%4*9} m-32 9 h18 m-38 7 h27`),1.35);
+  fine('波纹','M126 444 h68 m11 0 h9 M277 452 h55 M363 441 h25 M434 449 h81 M501 457 h21 M610 442 h42 m9 0 h12');
+  svg.push('</g></svg>');
+  return svg.join('\n');
+})();
+
+</script>
+<script>
+(function(){
+  'use strict';
+  const byId=id=>document.getElementById(id);
+  const art=byId('art'),base=byId('lines'),overlay=byId('overlay'),mark=byId('focus'),paper=byId('paper');
+  const make=(tag,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+    return node;
+  };
+  const path=({a,b})=>'M'+a.join(' ')+'L'+b.join(' ');
+  const strokes=(d,color,w)=>make('path',{d,stroke:color,'stroke-width':w,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'});
+  let state,mode='heat',zoom=1,cx,cy,drag=null,box;
+  const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+  function project(){
+    if(!state)return;
+    const {width,height}=art.getBoundingClientRect();
+    if(!width||!height)return;
+    const [x,y,w,h]=state.doc.view;
+    const pixels=.925*zoom*Math.min(width/w,height/h);
+    cx=clamp(cx,x,x+w);
+    cy=clamp(cy,y,y+h);
+    box={x:cx-width/(2*pixels),y:cy-height/(2*pixels),pixels};
+    art.setAttribute('viewBox',[box.x,box.y,width/pixels,height/pixels].join(' '));
+    byId('scale').textContent=Math.round(zoom*100)+'%';
+    byId('plus').disabled=zoom>=80;
+    byId('minus').disabled=zoom<=.5;
+  }
+  function fit(){
+    if(!state)return;
+    const [x,y,w,h]=state.doc.view;
+    cx=x+w/2; cy=y+h/2; zoom=1; project();
+  }
+  function zoomAt(factor,anchorX=cx,anchorY=cy){
+    if(!state)return;
+    const z=clamp(zoom*factor,.5,80);
+    cx=anchorX+(cx-anchorX)*zoom/z;
+    cy=anchorY+(cy-anchorY)*zoom/z;
+    zoom=z;
+    project();
+  }
+  function locate(){
+    if(!state||state.active==null)return;
+    const {a,b}=state.atoms[state.active];
+    const [,,w,h]=state.doc.view;
+    cx=(a[0]+b[0])/2; cy=(a[1]+b[1])/2;
+    const {width,height}=art.getBoundingClientRect();
+    const fit=.925*Math.min(width/w,height/h);
+    const portion=Math.max(Math.abs(a[0]-b[0])/width,Math.abs(a[1]-b[1])/height);
+    zoom=clamp(.78/(portion*fit),.5,80);
+    state.setMode('heat');
+    project();
+    if(art.getBoundingClientRect().bottom<80)art.scrollIntoView({block:'center'});
+  }
+  function paint(){
+    base.replaceChildren();
+    if(!state)return;
+    const {segments}=state.doc;
+    const pieces=mode==='after'?InkGeometry.select(segments,state.atoms,state.singles):segments;
+    const closed=mode==='after'?InkSVG.closures(segments,pieces):null;
+    let d=[],last=null,previous=null;
+    function flush(){
+      if(d.length)base.append(make('path',{d:d.join(''),stroke:last.stroke,'stroke-linecap':last.cap,
+        'stroke-width':last.width,'stroke-linejoin':last.join}));
+      d=[];
+    }
+    for(const item of pieces){
+      const s=mode==='after'?segments[item.source]:item;
+      if(last&&(last.stroke!==s.stroke||last.cap!==s.cap||last.width!==s.width||last.join!==s.join))flush();
+      if(closed?InkSVG.contiguous(segments,previous,item):last&&last.run===s.run)d.push('L'+item.b.join(' '));
+      else d.push(path(item));
+      if(closed?closed.has(item.source):s.close)d.push('Z');
+      last=s;previous=item;
+    }
+    flush();
+  }
+  function focus(){
+    mark.replaceChildren();
+    if(mode!=='heat'||!state||state.active==null)return;
+    const atom=state.atoms[state.active];
+    mark.append(strokes(path(atom),'#193745',9),strokes(path(atom),'#ffffff',5),
+      strokes(path(atom),color(state.active),3));
+    for(const [cx,cy] of [atom.a,atom.b]){
+      mark.append(strokes('M'+cx+' '+cy+'l0 0','#193745',10),strokes('M'+cx+' '+cy+'l0 0','#fff',5));
+    }
+  }
+  function color(i){return state.singles.has(i)?'#16866c':state.atoms[i].users.length>2?'#ca2750':'#e96825';}
+  function highlight(){
+    overlay.replaceChildren();
+    if(mode==='heat'&&state){
+      const groups=new Map();
+      for(const i of state.visible){
+        const key=color(i);
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(path(state.atoms[i]));
+      }
+      for(const [key,paths] of groups)overlay.append(strokes(paths.join(''),key,4));
+    }
+    focus();
+  }
+  function refresh(){
+    if(mode==='after')paint();
+    highlight();
+  }
+  function switchMode(next){
+    mode=next;
+    document.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.mode===mode?'true':'false'));
+    byId('key').hidden=mode!=='heat';
+    byId('hint').textContent=(mode==='heat'?'点选彩线 · ':'')+'拖动平移 · 滚轮缩放';
+    paint();highlight();
+  }
+  function open(next){
+    state=next;drag=null;
+    paper.setAttribute('visibility',state?'visible':'hidden');
+    if(state){
+      ['x','y','width','height'].forEach((key,i)=>paper.setAttribute(key,state.doc.view[i]));
+      fit();
+    }
+    byId('blank').hidden=!!state;
+    switchMode('heat');
+  }
+  function point(event){
+    const rect=art.getBoundingClientRect();
+    return [box.x+(event.clientX-rect.left)/box.pixels,box.y+(event.clientY-rect.top)/box.pixels];
+  }
+  function pick(event){
+    if(mode!=='heat')return;
+    const [x,y]=point(event);
+    let nearest=10,chosen=null;
+    for(const i of state.visible){
+      const {a,b}=state.atoms[i];
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy),0,1);
+      const dist=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)*box.pixels;
+      if(dist<nearest){nearest=dist;chosen=i;}
+    }
+    if(chosen!=null)state.pick(chosen);
+  }
+  art.addEventListener('wheel',event=>{
+    if(!state||event.ctrlKey)return;
+    event.preventDefault();zoomAt(event.deltaY>0?.85:1/.85,...point(event));
+  },{passive:false});
+  art.onpointerdown=e=>{
+    if(!state||e.button!==0||drag)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,moved:false};
+    art.setPointerCapture(e.pointerId);
+  };
+  art.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+    drag.moved=true;
+    cx=drag.cx-dx/box.pixels;cy=drag.cy-dy/box.pixels;project();
+  };
+  art.onpointerup=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const didMove=drag.moved;drag=null;
+    if(state&&!didMove)pick(e);
+  };
+  art.onlostpointercapture=art.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null;};
+  byId('plus').onclick=()=>zoomAt(1.45);
+  byId('minus').onclick=()=>zoomAt(1/1.45);
+  byId('fit').onclick=fit;
+  byId('locate').onclick=locate;
+  new ResizeObserver(project).observe(art);
+  for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>switchMode(btn.dataset.mode);
+  globalThis.InkCanvas={open,refresh,focus,switchMode};
+})();
+
+</script>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const number=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:3});
+  const fmt=x=>number.format(x), label=(el,text)=>$(el).textContent=text;
+  const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node;};
+  const cost=atom=>atom.length*(atom.users.length-1);
+  const PAGE=5;
+  let state=null,previous=null,revision=0,reading=false,blocked=false;
+  function buttons(){
+    const empty=!state||!state.dupes.length;
+    $('export').disabled=reading||blocked||!state||state.count>20000;
+    const visible=state?.visible||[];
+    const singleLayer=$('layer').value!=='*';
+    $('restore').disabled=empty||!visible.some(i=>state.singles.has(i));
+    $('undo').disabled=!state?.history.length;
+    $('reduce').disabled=empty||visible.every(i=>state.singles.has(i));
+    label('reduce',singleLayer?'本层只留首遍':'全部只留首遍');
+    label('restore',singleLayer?'本层保留':'全部保留');
+    $('back').hidden=!previous;$('back').disabled=reading;
+    $('layer').disabled=empty||$('layer').length<3;
+    $('order').disabled=empty;
+  }
+  function clearError(){
+    blocked=false;$('error').hidden=true;$('error').replaceChildren();buttons();
+  }
+  function error(err,loading){
+    const target=$('error');
+    target.replaceChildren(el('span',(loading?'无法打开。':'未导出。')+err.message));
+    target.hidden=false;
+    if(loading&&state){
+      blocked=true;
+      const keep=el('button','继续查看上一稿');
+      keep.onclick=clearError;
+      target.append(' ',keep);
+      label('notice','新线稿未加载。画布仍为上一稿，已暂停导出。');
+      keep.addEventListener('click',()=>label('notice','已恢复上一稿的导出。'));
+    }
+    buttons();
+    target.scrollIntoView({block:'nearest'});
+  }
+  function summary(){
+    const s=state;
+    let removed=0;
+    for(const i of s.singles)removed+=cost(s.atoms[i]);
+    label('out',fmt(Math.max(s.unique,s.total-removed)));
+    label('saved',fmt(removed));
+    label('progress',s.singles.size+' / '+s.dupes.length+' 处已减笔');
+    $('warning').hidden=s.count<=20000;
+    label('warning','当前处理稿有 '+fmt(s.count)+' 段，超过 20,000 段，暂不能导出。请撤销部分减笔，或分稿复核。');
+    buttons();
+  }
+  function sourceDetails(){
+    const s=state,idx=s.active;
+    $('inspector').hidden=idx==null;
+    if(idx==null)return;
+    const atom=s.atoms[idx],first=s.doc.segments[atom.users[0]],once=s.singles.has(idx);
+    label('which','区间 '+(s.numbers.get(idx))+' · '+atom.users.length+' 遍');
+    label('points','('+InkSVG.point(atom.a)+') → ('+InkSVG.point(atom.b)+')');
+    $('sources').replaceChildren();
+    const details=el('div',s.doc.layers[first.layer]+' · '+first.stroke+' · 笔宽 '+first.width/1000);
+    $('sources').append(details);
+    const batch=60;
+    let shown=0;
+    function more(){
+      const to=Math.min(shown+batch,atom.users.length);
+      for(;shown<to;shown++){
+        const seg=s.doc.segments[atom.users[shown]];
+        const forward=seg.a[0]===seg.b[0]?seg.a[1]<seg.b[1]:seg.a[0]<seg.b[0];
+        const row=el('div',(shown+1)+'  '+(forward?'→ ':'← ')+seg.label+' · 第 '+seg.part+' 段');
+        if(once&&shown>0)row.className='cut';
+        $('sources').append(row);
+      }
+      if(to<atom.users.length){
+        const next=el('button','继续查看来源（剩 '+(atom.users.length-to)+'）');
+        next.onclick=()=>{next.remove();more();};
+        $('sources').append(next);
+      }
+    }
+    more();$('sources').scrollTop=0;
+    label('toggle',once?'这段恢复 '+atom.users.length+' 遍':'这段只留首遍 · 减少 '+fmt(cost(atom)));
+  }
+  function renderList(){
+    const s=state,target=$('list');target.replaceChildren();
+    const count=Math.ceil(s.visible.length/PAGE);
+    $('prev').disabled=s.page===0;$('next').disabled=s.page+1>=count;
+    label('page',count?(s.page+1)+' / '+count+' 页 · '+s.visible.length+' 处':'无重描');
+    if(!count)target.append(el('p','这份线稿没有符合条件的重描区间。可切换原稿与处理稿比较。'));
+    for(const i of s.visible.slice(s.page*PAGE,(s.page+1)*PAGE)){
+      const a=s.atoms[i],first=s.doc.segments[a.users[0]],once=s.singles.has(i);
+      const row=document.createElement('button');
+      row.dataset.index=i;row.setAttribute('aria-current',i===s.active?'true':'false');
+      const tag=el('b',once?'1 遍':a.users.length+' 遍');
+      tag.className=once?'done':a.users.length>2?'triple':'';
+      const name=el('span',s.numbers.get(i)+' · '+first.label+' / '+first.part);
+      const end=el('em',(once?'已减 ':'可减 ')+fmt(cost(a)));
+      row.append(tag,name,end);
+      row.title=s.doc.layers[first.layer]+' · '+name.textContent+' · '+InkSVG.point(a.a)+' → '+InkSVG.point(a.b);
+      row.onclick=()=>{activate(i);target.querySelector('[aria-current=true]')?.focus({preventScroll:true});};
+      target.append(row);
+    }
+    sourceDetails();
+    InkCanvas.focus();
+  }
+  function order(){
+    const s=state,layer=$('layer').value;
+    s.visible=s.dupes.filter(i=>layer==='*'||s.doc.segments[s.atoms[i].users[0]].layer===Number(layer));
+    const value=$('order').value;
+    if(value!=='first')s.visible.sort((i,j)=>{
+      const a=s.atoms[i],b=s.atoms[j];
+      return (value==='often'?b.users.length-a.users.length:0)||cost(b)-cost(a);
+    });
+  }
+  function activate(i){
+    const s=state;
+    if(i!=null&&!s.visible.includes(i))return;
+    s.active=i;
+    s.page=i==null?0:Math.floor(s.visible.indexOf(i)/PAGE);
+    renderList();
+  }
+  function load(text,name){
+    const doc=InkSVG.parse(text),analysis=InkGeometry.analyze(doc.segments);
+    const dupes=[];
+    analysis.atoms.forEach(({users},i)=>{
+      if(users.length>1)dupes.push(i);
+    });
+    dupes.sort((i,j)=>{
+      const a=analysis.atoms[i],b=analysis.atoms[j],index=a.users[0];
+      if(index!==b.users[0])return index-b.users[0];
+      const seg=doc.segments[index];
+      const direction=Math.sign(seg.b[0]-seg.a[0]||seg.b[1]-seg.a[1]);
+      return direction*(a.a[0]-b.a[0]||a.a[1]-b.a[1]);
+    });
+    const numbers=new Map(dupes.map((v,k)=>[v,k+1]));
+    show({...analysis,doc,dupes,numbers,name,history:[],singles:new Set(),active:null,count:doc.segments.length,
+      setMode:InkCanvas.switchMode,pick:activate});
+  }
+  function show(next){
+    if(state)state.filter=$('layer').value;
+    previous=state;state=next;
+    const {doc,dupes,name,total,unique}=state;
+    const layers=new Set(dupes.map(i=>doc.segments[state.atoms[i].users[0]].layer));
+    clearError();
+    $('back').title=previous?'返回 '+previous.name:'';
+    label('name',name);$('name').title=name;
+    label('meta',fmt(doc.segments.length)+' 段 · '+new Set(doc.segments.map(x=>x.layer)).size+' 个有效图层 · '+doc.view[2]/1000+' × '+doc.view[3]/1000);
+    label('count',fmt(dupes.length));label('total',fmt(total));
+    $('layer').replaceChildren(new Option('所有图层','*'));
+    for(const id of layers)$('layer').add(new Option(id+' · '+doc.layers[id],String(id)));
+    $('layer').value=state.filter||'*';
+    order();InkCanvas.open(state);activate(state.active??state.visible[0]??null);summary();
+    label('notice',dupes.length?'全稿最多可减少 '+fmt(total-unique)+'。异色叠印请逐处检查。':'未检出精确重描。');
+  }
+  function importText(text,name){
+    revision++;reading=false;
+    try{load(text,name);}catch(err){error(err,true);}
+  }
+  async function importFile(files){
+    if(!files?.length)return;
+    const current=++revision;
+    reading=true;buttons();
+    try{
+      if(files.length!==1)throw Error('每次只打开一个文件。');
+      const file=files[0];
+      if(file.size>3*1024*1024)throw Error('文件上限 3 MiB。');
+      const data=await file.arrayBuffer();
+      if(current!==revision)return;
+      load(new TextDecoder('utf-8',{fatal:true}).decode(data),file.name);
+    }catch(err){if(current===revision)error(err,true);}
+    finally{if(current===revision){reading=false;buttons();}}
+  }
+  function commit(next,undo=false){
+    const s=state;
+    if(!undo){
+      s.history.push(s.singles);
+      while(s.history.length>30||s.history.length>1&&s.history.reduce((n,x)=>n+x.size,0)>200000)s.history.shift();
+    }
+    s.singles=next;
+    s.count=next.size?InkGeometry.select(s.doc.segments,s.atoms,next).length:s.doc.segments.length;
+    summary();renderList();InkCanvas.refresh();
+    label('notice',(undo?'已撤销。':'')+'全稿 '+s.singles.size+' 处只留首遍，另外 '+(s.dupes.length-s.singles.size)+' 处保留原遍数。');
+  }
+  $('back').onclick=()=>{if(previous&&!reading)show(previous);};
+  $('reduce').onclick=()=>commit(new Set([...state.singles,...state.visible]));
+  $('restore').onclick=()=>{
+    const next=new Set(state.singles);
+    for(const i of state.visible)next.delete(i);
+    commit(next);
+  };
+  $('toggle').onclick=()=>{
+    const next=new Set(state.singles),i=state.active;
+    if(next.has(i))next.delete(i);else next.add(i);
+    commit(next);
+  };
+  $('undo').onclick=()=>{if(state.history.length)commit(state.history.pop(),true);};
+  $('layer').onchange=()=>{order();activate(state.visible[0]);InkCanvas.refresh();buttons();};
+  $('order').onchange=()=>{order();activate(state.active);};
+  $('prev').onclick=()=>activate(state.visible[(state.page-1)*PAGE]);
+  $('next').onclick=()=>activate(state.visible[(state.page+1)*PAGE]);
+  $('open').onclick=()=>$('file').click();
+  $('file').onchange=e=>{importFile(Array.from(e.target.files));e.target.value='';};
+  document.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('Files'))event.preventDefault();});
+  document.addEventListener('drop',event=>{
+    if(!event.dataTransfer.types.includes('Files'))return;
+    event.preventDefault();
+    if(!document.querySelector('dialog[open]'))importFile(event.dataTransfer.files);
+  });
+  $('help').onclick=()=>$('guide').showModal();
+  $('paste').onclick=()=>{$('inputDialog').showModal();$('xml').focus();};
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  $('read').onclick=()=>{$('inputDialog').close();importText($('xml').value,'粘贴稿.svg');};
+  $('export').onclick=()=>{
+    if(reading||blocked||!state)return;
+    try{
+      clearError();
+      const s=state,selected=InkGeometry.select(s.doc.segments,s.atoms,s.singles);
+      InkVerify.check(s.doc.segments,s.atoms,s.singles,selected);
+      const result=InkSVG.checked(s.doc,selected);
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([result],{type:'image/svg+xml'}));
+      link.download=s.name.replace(/\.svg$/i,'').slice(0,90)+'-复核.svg';
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      label('notice','已逐笔核对覆盖，并回读 '+selected.length+' 段。已请求下载 '+link.download+'。');
+    }catch(err){error(err,false);}
+  };
+  $('demo').onclick=()=>importText(InkDemo,'潮汐街 · 示例.svg');
+  $('demo').click();
+})();
+
+</script>
+</body>
+</html>
+<!--
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 phonru
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+-->
